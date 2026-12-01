@@ -27,12 +27,15 @@ interface ClientSession {
   roomSlug: string | null;
   joinedAt: number;
   isAlive: boolean;
+  messageTimestamps: number[];
 }
 
 export interface ChatHubOptions {
   db?: AppDatabase;
   botDelayMs?: number;
   typingTtlMs?: number;
+  messageRateLimit?: number;
+  messageRateWindowMs?: number;
 }
 
 interface AckRecord {
@@ -46,6 +49,8 @@ export class ChatHub {
   private readonly db: AppDatabase;
   private readonly botDelayMs: number;
   private readonly typingTtlMs: number;
+  private readonly messageRateLimit: number;
+  private readonly messageRateWindowMs: number;
   private readonly sessions = new Map<SocketLike, ClientSession>();
   private readonly rooms = new Map<string, Set<SocketLike>>();
   private readonly typingByRoom = new Map<string, Map<string, TypingUser>>();
@@ -61,6 +66,8 @@ export class ChatHub {
     this.db = options.db ?? getDb();
     this.botDelayMs = options.botDelayMs ?? 900;
     this.typingTtlMs = options.typingTtlMs ?? 5000;
+    this.messageRateLimit = options.messageRateLimit ?? 10;
+    this.messageRateWindowMs = options.messageRateWindowMs ?? 5000;
   }
 
   public handleConnection(ws: SocketLike): void {
@@ -100,6 +107,7 @@ export class ChatHub {
       roomSlug: null,
       joinedAt: Date.now(),
       isAlive: true,
+      messageTimestamps: [],
     });
   }
 
@@ -342,6 +350,25 @@ export class ChatHub {
         createdAt: existingAck.createdAt,
       });
       return;
+    }
+
+    const session = this.sessions.get(ws);
+    if (session) {
+      const now = Date.now();
+      const cutoff = now - this.messageRateWindowMs;
+      session.messageTimestamps = session.messageTimestamps.filter(
+        (ts) => ts > cutoff,
+      );
+      if (session.messageTimestamps.length >= this.messageRateLimit) {
+        this.sendEvent(ws, {
+          type: "error:event",
+          code: "RATE_LIMITED",
+          message:
+            "Demasiados mensajes enviados en poco tiempo. Espera un momento.",
+        });
+        return;
+      }
+      session.messageTimestamps.push(now);
     }
 
     this.setTyping(event.roomSlug, event.senderId, "", false);

@@ -22,7 +22,10 @@ async function bootstrap(): Promise<void> {
     void handle(req, res);
   });
 
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: 16 * 1024,
+  });
   const hub = new ChatHub({ db });
   hub.startHeartbeat(30_000);
 

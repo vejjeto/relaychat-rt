@@ -629,4 +629,51 @@ describe("i18n Dictionary Parity", () => {
       "Entrar como Invitado a Sala Sandbox",
     );
   });
+
+  it("enforces per-socket message rate limiting in ChatHub", async () => {
+    const bundle = createDatabase(":memory:", { seed: true });
+    const hub = new ChatHub({
+      db: bundle.db,
+      messageRateLimit: 2,
+      messageRateWindowMs: 5000,
+    });
+    const sock = new MockSocket();
+
+    try {
+      hub.registerSocket(sock);
+      await hub.handleRawMessage(
+        sock,
+        JSON.stringify({
+          type: "room:join",
+          roomSlug: "arquitectura",
+          clientId: "u-rl",
+          alias: "RateTester",
+        }),
+      );
+      sock.sent = [];
+
+      for (let i = 1; i <= 3; i += 1) {
+        await hub.handleRawMessage(
+          sock,
+          JSON.stringify({
+            type: "message:send",
+            roomSlug: "arquitectura",
+            clientTempId: `tmp-rl-${i}`,
+            senderId: "u-rl",
+            senderName: "RateTester",
+            content: `msg ${i}`,
+          }),
+        );
+      }
+
+      const events = sock.parsedEvents();
+      const rateErr = events.find(
+        (e) => e.type === "error:event" && e.code === "RATE_LIMITED",
+      );
+      expect(rateErr).toBeDefined();
+    } finally {
+      hub.shutdown();
+      bundle.close();
+    }
+  });
 });
