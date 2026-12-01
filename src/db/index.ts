@@ -39,6 +39,11 @@ export function resolveDatabaseLocation(overrideUrl?: string): string {
   if (!raw) {
     return path.resolve(process.cwd(), "data/app.db");
   }
+  if (/^postgres(?:ql)?:\/\//i.test(raw)) {
+    throw new Error(
+      "Unsupported DATABASE_URL protocol (postgres://). PulseChat RT runs on node:sqlite WAL — use file:./data/app.db or :memory: on a persistent Node container.",
+    );
+  }
   if (raw === ":memory:" || raw.startsWith("file::memory:")) {
     return ":memory:";
   }
@@ -187,7 +192,7 @@ const SANDBOX_LINES: string[] = [
   "También incluimos vista dividida inline si prefieres probar dos clientes lado a lado en la misma pantalla.",
   "En esta sala y en #general, @SyncBot escucha cada mensaje y simula typing durante ~900ms antes de responder.",
   "SQLite corre con node:sqlite nativo (DatabaseSync) y Drizzle sqlite-proxy sin binarios C++ externos.",
-  "El esquema también incluye schema.pg.ts y docker-compose.yml para migrar a PostgreSQL sin fricción.",
+  "El proyecto incluye Dockerfile multi-stage y docker-compose.yml con volumen persistente para desplegar SQLite WAL + WebSockets sin fricción.",
   "¡Listo! Escribe cualquier pregunta sobre latencia, cursor o backoff y @SyncBot responderá al instante.",
 ];
 

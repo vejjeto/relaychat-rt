@@ -75,10 +75,14 @@ pnpm dev
 
 Abre `http://localhost:3005` (o `http://localhost:3005/demo` para entrar en 1 clic).
 
+### Despliegue y Persistencia
+
+Al usar un servidor Node persistente (`server.ts` con `ws` + `node:sqlite` en modo WAL), **debe desplegarse en contenedor persistente** (**Fly.io, Railway o Render** usando el `Dockerfile` / `docker-compose.yml` incluidos con volumen `/app/data`), no en serverless puro (Vercel).
+
 ---
 
 ## Trade-offs Honestos (100 → 100k usuarios)
 
 1. **Estado de presencia y salas en memoria (`ChatHub` single-node) vs Pub/Sub distribuido**: A 100 usuarios, mantener `rooms`, `typingByRoom` y `ackCache` en memoria de un proceso `server.ts` da latencia sub-milisegundo sin infraestructura extra. Hacia 100k conexiones concurrentes, múltiples réplicas detrás de un balanceador no compartirían presencia ni broadcasts; habría que mover el fan-out a Redis Pub/Sub o NATS y externalizar `ackCache`.
-2. **SQLite WAL embebido (`node:sqlite`) vs PostgreSQL dedicado**: A 100 usuarios, SQLite WAL resuelve lecturas concurrentes sin latencia de red y permite arrancar con cero servicios externos. Hacia 100k usuarios, el único escritor de SQLite se convierte en cuello de botella bajo ráfagas de `INSERT`; el proyecto ya incluye `docker-compose.yml` (`postgres:17-alpine`) y `src/db/schema.pg.ts` para migrar el almacenamiento transaccional a Postgres con *connection pooling*.
+2. **SQLite WAL embebido (`node:sqlite`) vs PostgreSQL dedicado**: A 100 usuarios, SQLite WAL resuelve lecturas concurrentes sin latencia de red y permite arrancar con cero servicios externos. Hacia 100k usuarios, el único escritor de SQLite se convierte en cuello de botella bajo ráfagas de `INSERT`, momento en el que convendría migrar el adaptador a PostgreSQL dedicado con *connection pooling*.
 3. **Historial sin particionamiento ni retención fría**: A 100 usuarios, una única tabla `messages` con índice compuesto `(room_id, created_at, id)` responde en pocos milisegundos. Hacia 100k usuarios y decenas de millones de filas, el índice crece en RAM y las copias de seguridad se vuelven lentas; sería necesario particionar por rango temporal (`created_at`) y archivar mensajes antiguos a almacenamiento objeto.
