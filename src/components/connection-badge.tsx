@@ -19,7 +19,7 @@ const STATUS_STYLE: Record<
   { dot: string; badge: string; labelKey: TranslationKey }
 > = {
   connected: {
-    dot: "bg-emerald-400",
+    dot: "bg-emerald-400 status-live-dot text-emerald-400",
     badge: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
     labelKey: "connected",
   },

@@ -4,9 +4,22 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "PulseChat RT — Real-Time Engineering Chat",
+  title: "RelayChat RT — Mensajería en Tiempo Real con WebSockets",
   description:
-    "Chat bidireccional sobre Next.js 15 + ws con paginación por cursor, presencia viva, ACK optimista y backoff exponencial.",
+    "Chat bidireccional sobre Next.js 15 + ws con paginación por cursor, presencia viva por sala, ACK optimista y reconexión con backoff exponencial.",
+  openGraph: {
+    title: "RelayChat RT — Mensajería en Tiempo Real con WebSockets",
+    description:
+      "Chat bidireccional sobre Next.js 15 + ws con paginación por cursor, presencia viva por sala, ACK optimista y reconexión con backoff exponencial.",
+    type: "website",
+    locale: "es_ES",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "RelayChat RT — Mensajería en Tiempo Real con WebSockets",
+    description:
+      "Chat bidireccional sobre Next.js 15 + ws con paginación por cursor, presencia viva por sala, ACK optimista y reconexión con backoff exponencial.",
+  },
 };
 
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("theme");if(t==="light"){document.documentElement.classList.remove("dark");}else{document.documentElement.classList.add("dark");}}catch(e){}})();`;
