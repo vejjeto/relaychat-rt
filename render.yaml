@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: relaychat-rt
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: relaychat-rt-data
+      mountPath: /app/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3005"
+      - key: DATABASE_URL
+        value: "file:/app/data/app.db"
